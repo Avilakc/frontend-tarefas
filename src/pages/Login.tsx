@@ -12,20 +12,20 @@ interface LoginFormData {
 export function Login() {
   const navigate = useNavigate();
   const { login: setAuth } = useAuth();
-  const [erro, setErro] = useState("");
+  const [errorMessage, setErrorMessage] = useState("");
   const {
     register,
     handleSubmit,
     formState: { isSubmitting },
   } = useForm<LoginFormData>();
-  async function onSubmit(dados: LoginFormData) {
-    setErro("");
+  async function onSubmit(data: LoginFormData) {
+    setErrorMessage("");
     try {
-      const { token } = await login(dados);
+      const { token } = await login(data);
       setAuth(token);
       navigate("/");
     } catch (error) {
-      setErro("Email ou senha Inválidos");
+      setErrorMessage("Email ou senha Inválidos");
     }
   }
   return (
@@ -35,7 +35,7 @@ export function Login() {
         className="w-full max-w-sm rounded-lg border border-slate-200 bg-white p-8 shadow-sm"
       >
         <h1 className="text-xl font-semibold text-slate-900">Entrar</h1>
-        {erro && <p className="mt-2 text-sm text-red-600">{erro}</p>}
+        {errorMessage && <p className="mt-2 text-sm text-red-600">{errorMessage}</p>}
 
         <div className="mt-4">
           <label className="block text-sm font-medium text-slate-700">

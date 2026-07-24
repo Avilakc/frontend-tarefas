@@ -1,10 +1,15 @@
 import { useForm } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { listar, criar, atualizar, deletar } from "../services/taskService";
+import {
+  listTasks,
+  createTask,
+  updateTask,
+  deleteTask,
+} from "../services/taskService";
 import { useAuth } from "../context/AuthContext";
 
-interface NovaTarefaForm {
+interface NewTaskForm {
   titulo: string;
 }
 
@@ -12,26 +17,26 @@ export function Tasks() {
   const navigate = useNavigate();
   const { logout } = useAuth();
   const queryClient = useQueryClient();
-  const { register, handleSubmit, reset } = useForm<NovaTarefaForm>();
+  const { register, handleSubmit, reset } = useForm<NewTaskForm>();
 
   const {
-    data: tarefas,
+    data: tasks,
     isLoading,
     isError,
   } = useQuery({
-    queryKey: ["tarefas"],
-    queryFn: listar,
+    queryKey: ["tasks"],
+    queryFn: listTasks,
   });
 
-  const criarMutation = useMutation({
-    mutationFn: criar,
+  const createMutation = useMutation({
+    mutationFn: createTask,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["tarefas"] });
+      queryClient.invalidateQueries({ queryKey: ["tasks"] });
       reset();
     },
   });
 
-  const atualizarMutation = useMutation({
+  const updateMutation = useMutation({
     mutationFn: ({
       id,
       titulo,
@@ -40,21 +45,21 @@ export function Tasks() {
       id: number;
       titulo: string;
       concluida: boolean;
-    }) => atualizar(id, { titulo, concluida }),
+    }) => updateTask(id, { titulo, concluida }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["tarefas"] });
+      queryClient.invalidateQueries({ queryKey: ["tasks"] });
     },
   });
 
-  const deletarMutation = useMutation({
-    mutationFn: deletar,
+  const deleteMutation = useMutation({
+    mutationFn: deleteTask,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["tarefas"] });
+      queryClient.invalidateQueries({ queryKey: ["tasks"] });
     },
   });
 
-  function onCriar(dados: NovaTarefaForm) {
-    criarMutation.mutate({ titulo: dados.titulo });
+  function onCreate(data: NewTaskForm) {
+    createMutation.mutate({ titulo: data.titulo });
   }
 
   function handleLogout() {
@@ -83,7 +88,7 @@ export function Tasks() {
         </button>
       </div>
 
-      <form onSubmit={handleSubmit(onCriar)} className="mt-6 flex gap-2">
+      <form onSubmit={handleSubmit(onCreate)} className="mt-6 flex gap-2">
         <input
           {...register("titulo")}
           placeholder="Nova tarefa"
@@ -91,48 +96,48 @@ export function Tasks() {
         />
         <button
           type="submit"
-          disabled={criarMutation.isPending}
+          disabled={createMutation.isPending}
           className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
         >
-          {criarMutation.isPending ? "Adicionando..." : "Adicionar"}
+          {createMutation.isPending ? "Adicionando..." : "Adicionar"}
         </button>
       </form>
 
       <ul className="mt-6 space-y-2">
-        {tarefas?.map((tarefa) => (
+        {tasks?.map((task) => (
           <li
-            key={tarefa.id}
+            key={task.id}
             className="flex items-center justify-between rounded-md border border-slate-200 bg-white px-4 py-3"
           >
             <label className="flex items-center gap-3">
               <input
                 type="checkbox"
-                checked={tarefa.concluida}
-                disabled={atualizarMutation.isPending}
+                checked={task.concluida}
+                disabled={updateMutation.isPending}
                 onChange={() =>
-                  atualizarMutation.mutate({
-                    id: tarefa.id,
-                    titulo: tarefa.titulo,
-                    concluida: !tarefa.concluida,
+                  updateMutation.mutate({
+                    id: task.id,
+                    titulo: task.titulo,
+                    concluida: !task.concluida,
                   })
                 }
               />
               <span
                 className={
-                  tarefa.concluida
+                  task.concluida
                     ? "text-slate-400 line-through"
                     : "text-slate-900"
                 }
               >
-                {tarefa.titulo}
+                {task.titulo}
               </span>
             </label>
             <button
-              onClick={() => deletarMutation.mutate(tarefa.id)}
-              disabled={deletarMutation.isPending}
+              onClick={() => deleteMutation.mutate(task.id)}
+              disabled={deleteMutation.isPending}
               className="text-sm text-red-500 disabled:opacity-50"
             >
-              {deletarMutation.isPending ? "Excluindo..." : "Excluir"}
+              {deleteMutation.isPending ? "Excluindo..." : "Excluir"}
             </button>
           </li>
         ))}

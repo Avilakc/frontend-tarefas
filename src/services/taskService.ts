@@ -1,6 +1,6 @@
 import { api } from "./api";
 
-export interface Tarefa {
+export interface Task {
   id: number;
   titulo: string;
   concluida: boolean;
@@ -8,26 +8,26 @@ export interface Tarefa {
   usuarioId: number;
 }
 
-interface TarefaInput {
+interface TaskInput {
   titulo: string;
   concluida?: boolean;
 }
 
-export async function listar() {
-  const response = await api.get<Tarefa[]>("/tarefas");
+export async function listTasks() {
+  const response = await api.get<Task[]>("/tarefas");
   return response.data;
 }
 
-export async function criar(dados: TarefaInput) {
-  const response = await api.post<Tarefa>("/tarefas", dados);
+export async function createTask(data: TaskInput) {
+  const response = await api.post<Task>("/tarefas", data);
   return response.data;
 }
 
-export async function atualizar(id: number, dados: TarefaInput) {
-  const response = await api.put<Tarefa>(`/tarefas/${id}`, dados);
+export async function updateTask(id: number, data: TaskInput) {
+  const response = await api.put<Task>(`/tarefas/${id}`, data);
   return response.data;
 }
 
-export async function deletar(id: number) {
+export async function deleteTask(id: number) {
   await api.delete(`/tarefas/${id}`);
 }

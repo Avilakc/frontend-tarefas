@@ -2,7 +2,7 @@ import { isAxiosError } from "axios";
 import { useForm } from "react-hook-form";
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { registrar } from "../services/authService";
+import { registerUser } from "../services/authService";
 
 interface RegisterFormData {
   nome: string;
@@ -12,24 +12,24 @@ interface RegisterFormData {
 
 export function Register() {
   const navigate = useNavigate();
-  const [erro, setErro] = useState("");
+  const [errorMessage, setErrorMessage] = useState("");
   const {
     register,
     handleSubmit,
     formState: { isSubmitting },
   } = useForm<RegisterFormData>();
 
-  async function onSubmit(dados: RegisterFormData) {
-    setErro("");
+  async function onSubmit(data: RegisterFormData) {
+    setErrorMessage("");
     try {
-      await registrar(dados);
+      await registerUser(data);
       navigate("/login");
     } catch (error) {
       if (isAxiosError(error) && error.response?.data?.erro) {
-        const mensagem = error.response.data.erro;
-        setErro(Array.isArray(mensagem) ? mensagem.join(", ") : mensagem);
+        const message = error.response.data.erro;
+        setErrorMessage(Array.isArray(message) ? message.join(", ") : message);
       } else {
-        setErro("Erro ao criar conta. Tente novamente.");
+        setErrorMessage("Erro ao criar conta. Tente novamente.");
       }
     }
   }
@@ -40,7 +40,7 @@ export function Register() {
         className="w-full max-w-sm rounded-lg border border-slate-200 bg-white p-8 shadow-sm"
       >
         <h1 className="text-xl font-semibold text-slate-900">Criar conta</h1>
-        {erro && <p className="mt-2 text-sm text-red-600">{erro}</p>}
+        {errorMessage && <p className="mt-2 text-sm text-red-600">{errorMessage}</p>}
 
         <div className="mt-4">
           <label className="block text-sm font-medium text-slate-700">

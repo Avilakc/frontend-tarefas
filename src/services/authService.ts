@@ -15,12 +15,12 @@ interface LoginResponse {
   token: string;
 }
 
-export async function registrar(dados: RegisterData) {
-  const response = await api.post("/usuarios", dados);
+export async function registerUser(data: RegisterData) {
+  const response = await api.post("/usuarios", data);
   return response.data;
 }
 
-export async function login(dados: LoginData) {
-  const response = await api.post<LoginResponse>("/login", dados);
+export async function login(data: LoginData) {
+  const response = await api.post<LoginResponse>("/login", data);
   return response.data;
 }
