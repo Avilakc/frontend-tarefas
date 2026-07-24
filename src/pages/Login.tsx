@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { useNavigate, Link } from "react-router-dom";
 import { login } from "../services/authService";
@@ -11,15 +12,20 @@ interface LoginFormData {
 export function Login() {
   const navigate = useNavigate();
   const { login: setAuth } = useAuth();
-  const { register, handleSubmit } = useForm<LoginFormData>();
-
+  const [erro, setErro] = useState("");
+  const {
+    register,
+    handleSubmit,
+    formState: { isSubmitting },
+  } = useForm<LoginFormData>();
   async function onSubmit(dados: LoginFormData) {
+    setErro("");
     try {
       const { token } = await login(dados);
       setAuth(token);
       navigate("/");
     } catch (error) {
-      console.error(error);
+      setErro("Email ou senha Inválidos");
     }
   }
   return (
@@ -29,6 +35,7 @@ export function Login() {
         className="w-full max-w-sm rounded-lg border border-slate-200 bg-white p-8 shadow-sm"
       >
         <h1 className="text-xl font-semibold text-slate-900">Entrar</h1>
+        {erro && <p className="mt-2 text-sm text-red-600">{erro}</p>}
 
         <div className="mt-4">
           <label className="block text-sm font-medium text-slate-700">
@@ -54,9 +61,10 @@ export function Login() {
 
         <button
           type="submit"
-          className="mt-6 w-full rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white"
+          disabled={isSubmitting}
+          className="mt-6 w-full rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
         >
-          Entrar
+          {isSubmitting ? "Entrando..." : "Entrar"}
         </button>
 
         <p className="mt-4 text-center text-sm text-slate-500">

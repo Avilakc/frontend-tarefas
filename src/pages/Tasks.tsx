@@ -91,9 +91,10 @@ export function Tasks() {
         />
         <button
           type="submit"
-          className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white"
+          disabled={criarMutation.isPending}
+          className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
         >
-          Adicionar
+          {criarMutation.isPending ? "Adicionando..." : "Adicionar"}
         </button>
       </form>
 
@@ -107,6 +108,7 @@ export function Tasks() {
               <input
                 type="checkbox"
                 checked={tarefa.concluida}
+                disabled={atualizarMutation.isPending}
                 onChange={() =>
                   atualizarMutation.mutate({
                     id: tarefa.id,
@@ -127,9 +129,10 @@ export function Tasks() {
             </label>
             <button
               onClick={() => deletarMutation.mutate(tarefa.id)}
-              className="text-sm text-red-500"
+              disabled={deletarMutation.isPending}
+              className="text-sm text-red-500 disabled:opacity-50"
             >
-              Excluir
+              {deletarMutation.isPending ? "Excluindo..." : "Excluir"}
             </button>
           </li>
         ))}
