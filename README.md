@@ -23,7 +23,7 @@ Em produção, a URL do frontend precisa estar no `CORS_ORIGIN` da API.
 
 ### Segurança
 
-O build de produção inclui uma Content Security Policy (meta tag gerada em `vite.config.ts`) que só permite scripts do próprio site e requisições para a origem do `VITE_API_URL`. Como o token fica no `localStorage`, isso reduz o impacto de um eventual XSS. Se a hospedagem permitir, prefira enviar a mesma política como header HTTP e adicionar `frame-ancestors 'none'`.
+O build de produção inclui uma Content Security Policy (meta tag gerada em `vite.config.ts`) que só permite scripts do próprio site e requisições para a origem do `VITE_API_URL`. Como o token fica no `localStorage`, isso reduz o impacto de um eventual XSS. O `vercel.json` complementa com headers HTTP: `frame-ancestors 'none'` e `X-Frame-Options` (contra clickjacking), `nosniff`, `Referrer-Policy` e `Permissions-Policy`.
 
 ## Scripts
 
@@ -47,6 +47,14 @@ src/
 ```
 
 Os testes ficam ao lado do código (`*.test.ts(x)`). O CI (`.github/workflows/ci.yml`) roda lint, testes, build e `npm audit` a cada push e pull request.
+
+## Deploy (Vercel)
+
+1. Em **Settings → Environment Variables** do projeto do frontend, defina `VITE_API_URL` com a URL da API na Vercel (ex.: `https://api-tarefas.vercel.app`, sem barra no final).
+2. Faça um novo deploy (variáveis `VITE_*` são lidas no build).
+3. Na API, o `CORS_ORIGIN` precisa conter a URL deste frontend.
+
+O `vercel.json` redireciona qualquer rota para o `index.html` (necessário para o React Router: sem isso, recarregar `/login` daria 404).
 
 ## Funcionalidades
 
