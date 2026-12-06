@@ -2,7 +2,8 @@ import axios from "axios";
 import { getStoredToken } from "../lib/authStorage";
 
 export const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL ?? "http://localhost:3000",
+  // Em dev, "/api" passa pelo proxy do Vite (vite.config.ts)
+  baseURL: import.meta.env.VITE_API_URL ?? "/api",
 });
 
 api.interceptors.request.use((config) => {
