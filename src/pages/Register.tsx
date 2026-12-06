@@ -1,8 +1,9 @@
-import { isAxiosError } from "axios";
 import { useForm } from "react-hook-form";
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { registerUser } from "../services/authService";
+import { getErrorMessage } from "../lib/errors";
+import { FormField } from "../components/FormField";
 
 interface RegisterFormData {
   nome: string;
@@ -16,7 +17,7 @@ export function Register() {
   const {
     register,
     handleSubmit,
-    formState: { isSubmitting },
+    formState: { isSubmitting, errors },
   } = useForm<RegisterFormData>();
 
   async function onSubmit(data: RegisterFormData) {
@@ -25,54 +26,59 @@ export function Register() {
       await registerUser(data);
       navigate("/login");
     } catch (error) {
-      if (isAxiosError(error) && error.response?.data?.erro) {
-        const message = error.response.data.erro;
-        setErrorMessage(Array.isArray(message) ? message.join(", ") : message);
-      } else {
-        setErrorMessage("Erro ao criar conta. Tente novamente.");
-      }
+      setErrorMessage(getErrorMessage(error, "Erro ao criar conta. Tente novamente."));
     }
   }
+
   return (
     <div className="flex min-h-screen items-center justify-center bg-slate-50">
       <form
         onSubmit={handleSubmit(onSubmit)}
+        noValidate
         className="w-full max-w-sm rounded-lg border border-slate-200 bg-white p-8 shadow-sm"
       >
         <h1 className="text-xl font-semibold text-slate-900">Criar conta</h1>
-        {errorMessage && <p className="mt-2 text-sm text-red-600">{errorMessage}</p>}
+        {errorMessage && (
+          <p role="alert" className="mt-2 text-sm text-red-600">
+            {errorMessage}
+          </p>
+        )}
 
-        <div className="mt-4">
-          <label className="block text-sm font-medium text-slate-700">
-            Nome
-          </label>
-          <input
-            {...register("nome")}
-            className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
-          />
-        </div>
+        {/* Regras espelham a validação da API (usuario.schema.js) */}
+        <FormField
+          id="nome"
+          label="Nome"
+          autoComplete="name"
+          error={errors.nome?.message}
+          {...register("nome", {
+            validate: (v) =>
+              v.trim().length >= 2 || "Nome deve ter no mínimo 2 caracteres",
+          })}
+        />
 
-        <div className="mt-4">
-          <label className="block text-sm font-medium text-slate-700">
-            Email
-          </label>
-          <input
-            {...register("email")}
-            type="email"
-            className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
-          />
-        </div>
+        <FormField
+          id="email"
+          label="Email"
+          type="email"
+          autoComplete="email"
+          error={errors.email?.message}
+          {...register("email", {
+            required: "Informe o email",
+            pattern: { value: /^\S+@\S+\.\S+$/, message: "Email inválido" },
+          })}
+        />
 
-        <div className="mt-4">
-          <label className="block text-sm font-medium text-slate-700">
-            Senha
-          </label>
-          <input
-            {...register("senha")}
-            type="password"
-            className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
-          />
-        </div>
+        <FormField
+          id="senha"
+          label="Senha"
+          type="password"
+          autoComplete="new-password"
+          error={errors.senha?.message}
+          {...register("senha", {
+            minLength: { value: 6, message: "Senha deve ter no mínimo 6 caracteres" },
+            maxLength: { value: 72, message: "Senha deve ter no máximo 72 caracteres" },
+          })}
+        />
 
         <button
           type="submit"

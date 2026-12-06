@@ -1,8 +1,11 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { useNavigate, Link } from "react-router-dom";
+import { isAxiosError } from "axios";
 import { login } from "../services/authService";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/useAuth";
+import { getErrorMessage } from "../lib/errors";
+import { FormField } from "../components/FormField";
 
 interface LoginFormData {
   email: string;
@@ -16,8 +19,9 @@ export function Login() {
   const {
     register,
     handleSubmit,
-    formState: { isSubmitting },
+    formState: { isSubmitting, errors },
   } = useForm<LoginFormData>();
+
   async function onSubmit(data: LoginFormData) {
     setErrorMessage("");
     try {
@@ -25,39 +29,45 @@ export function Login() {
       setAuth(token);
       navigate("/");
     } catch (error) {
-      setErrorMessage("Email ou senha Inválidos");
+      if (isAxiosError(error) && error.response?.status === 401) {
+        setErrorMessage("Email ou senha inválidos");
+      } else {
+        setErrorMessage(getErrorMessage(error, "Erro ao entrar. Tente novamente."));
+      }
     }
   }
+
   return (
     <div className="flex min-h-screen items-center justify-center bg-slate-50">
       <form
         onSubmit={handleSubmit(onSubmit)}
+        noValidate
         className="w-full max-w-sm rounded-lg border border-slate-200 bg-white p-8 shadow-sm"
       >
         <h1 className="text-xl font-semibold text-slate-900">Entrar</h1>
-        {errorMessage && <p className="mt-2 text-sm text-red-600">{errorMessage}</p>}
+        {errorMessage && (
+          <p role="alert" className="mt-2 text-sm text-red-600">
+            {errorMessage}
+          </p>
+        )}
 
-        <div className="mt-4">
-          <label className="block text-sm font-medium text-slate-700">
-            Email
-          </label>
-          <input
-            {...register("email")}
-            type="email"
-            className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
-          />
-        </div>
+        <FormField
+          id="email"
+          label="Email"
+          type="email"
+          autoComplete="email"
+          error={errors.email?.message}
+          {...register("email", { required: "Informe o email" })}
+        />
 
-        <div className="mt-4">
-          <label className="block text-sm font-medium text-slate-700">
-            Senha
-          </label>
-          <input
-            {...register("senha")}
-            type="password"
-            className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
-          />
-        </div>
+        <FormField
+          id="senha"
+          label="Senha"
+          type="password"
+          autoComplete="current-password"
+          error={errors.senha?.message}
+          {...register("senha", { required: "Informe a senha" })}
+        />
 
         <button
           type="submit"

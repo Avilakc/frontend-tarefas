@@ -1,43 +1,40 @@
-import { createContext, useContext, useState } from "react";
-
-interface AuthContextType {
-  token: string | null;
-  isAuthenticated: boolean;
-  login: (newToken: string) => void;
-  logout: () => void;
-}
-
-const AuthContext = createContext<AuthContextType | null>(null);
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { setUnauthorizedHandler } from "../services/api";
+import {
+  clearStoredToken,
+  getStoredToken,
+  storeToken,
+} from "../lib/authStorage";
+import { AuthContext } from "./auth-context";
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  
-  const [token, setToken] = useState(() => localStorage.getItem("token"));
+  const queryClient = useQueryClient();
+  const [token, setToken] = useState(getStoredToken);
 
-  /// Login
-  function login(newToken: string) {
-    localStorage.setItem("token", newToken);
+  const login = useCallback((newToken: string) => {
+    storeToken(newToken);
     setToken(newToken);
-  }
+  }, []);
 
-  ///Logout
-  function logout() {
-    localStorage.removeItem("token");
+  const logout = useCallback(() => {
+    clearStoredToken();
     setToken(null);
-  }
+    // Evita que o próximo usuário veja dados em cache do anterior
+    queryClient.clear();
+  }, [queryClient]);
 
-  const value = {
-    token,
-    isAuthenticated: Boolean(token),
-    login,
-    logout,
-  };
+  // Token expirado/inválido em qualquer requisição: encerra a sessão.
+  // O ProtectedRoute redireciona para /login sem recarregar a página.
+  useEffect(() => {
+    setUnauthorizedHandler(logout);
+    return () => setUnauthorizedHandler(null);
+  }, [logout]);
+
+  const value = useMemo(
+    () => ({ token, isAuthenticated: Boolean(token), login, logout }),
+    [token, login, logout],
+  );
+
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-}
-
-export function useAuth() {
-  const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error("useAuth precisa ser usado dentro de um AuthProvider");
-  }
-  return context;
 }
