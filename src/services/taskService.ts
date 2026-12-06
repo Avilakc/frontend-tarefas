@@ -5,6 +5,7 @@ export interface Task {
   titulo: string;
   concluida: boolean;
   criadaEm: string;
+  atualizadaEm?: string;
   usuarioId: number;
 }
 
@@ -23,7 +24,7 @@ export async function createTask(data: TaskInput) {
   return response.data;
 }
 
-export async function updateTask(id: number, data: TaskInput) {
+export async function updateTask(id: number, data: Partial<TaskInput>) {
   const response = await api.put<Task>(`/tarefas/${id}`, data);
   return response.data;
 }
