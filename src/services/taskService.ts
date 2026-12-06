@@ -9,14 +9,28 @@ export interface Task {
   usuarioId: number;
 }
 
-interface TaskInput {
+export interface TaskInput {
   titulo: string;
   concluida?: boolean;
 }
 
-export async function listTasks() {
-  const response = await api.get<Task[]>("/tarefas");
-  return response.data;
+export type TaskStatus = "todas" | "pendentes" | "concluidas";
+
+export interface ListTasksParams {
+  status: TaskStatus;
+  pagina: number;
+  limite: number;
+}
+
+export interface TaskPage {
+  tasks: Task[];
+  total: number;
+}
+
+export async function listTasks(params: ListTasksParams): Promise<TaskPage> {
+  const response = await api.get<Task[]>("/tarefas", { params });
+  const total = Number(response.headers["x-total-count"] ?? response.data.length);
+  return { tasks: response.data, total };
 }
 
 export async function createTask(data: TaskInput) {

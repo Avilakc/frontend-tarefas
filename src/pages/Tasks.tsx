@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import {
+  keepPreviousData,
   useQuery,
   useMutation,
   useMutationState,
@@ -10,20 +12,43 @@ import {
   createTask,
   updateTask,
   deleteTask,
-  type Task,
+  type TaskInput,
+  type TaskPage,
+  type TaskStatus,
 } from "../services/taskService";
 import { useAuth } from "../context/useAuth";
 import { getErrorMessage } from "../lib/errors";
+import { MAX_TITLE_LENGTH, TaskItem } from "../components/TaskItem";
 
 interface NewTaskForm {
   titulo: string;
 }
 
+interface UpdateVariables {
+  id: number;
+  data: Partial<TaskInput>;
+}
+
+const PAGE_SIZE = 10;
 const TASKS_KEY = ["tasks"];
+
+const FILTERS: { value: TaskStatus; label: string }[] = [
+  { value: "todas", label: "Todas" },
+  { value: "pendentes", label: "Pendentes" },
+  { value: "concluidas", label: "Concluídas" },
+];
+
+const EMPTY_MESSAGES: Record<TaskStatus, string> = {
+  todas: "Nenhuma tarefa ainda. Adicione a primeira acima.",
+  pendentes: "Nenhuma tarefa pendente.",
+  concluidas: "Nenhuma tarefa concluída.",
+};
 
 export function Tasks() {
   const { logout } = useAuth();
   const queryClient = useQueryClient();
+  const [status, setStatus] = useState<TaskStatus>("todas");
+  const [pagina, setPagina] = useState(1);
   const {
     register,
     handleSubmit,
@@ -31,14 +56,13 @@ export function Tasks() {
     formState: { errors },
   } = useForm<NewTaskForm>();
 
-  const {
-    data: tasks,
-    isLoading,
-    isError,
-  } = useQuery({
-    queryKey: TASKS_KEY,
-    queryFn: listTasks,
+  const { data, isLoading, isError, isPlaceholderData } = useQuery({
+    queryKey: [...TASKS_KEY, status, pagina],
+    queryFn: () => listTasks({ status, pagina, limite: PAGE_SIZE }),
+    placeholderData: keepPreviousData,
   });
+  const tasks = data?.tasks ?? [];
+  const totalPages = Math.max(1, Math.ceil((data?.total ?? 0) / PAGE_SIZE));
 
   const invalidateTasks = () =>
     queryClient.invalidateQueries({ queryKey: TASKS_KEY });
@@ -51,23 +75,28 @@ export function Tasks() {
     },
   });
 
-  const toggleMutation = useMutation({
-    mutationKey: ["toggleTask"],
-    mutationFn: (task: Task) =>
-      updateTask(task.id, { concluida: !task.concluida }),
-    // Atualização otimista: o checkbox muda na hora e volta se a API falhar
-    onMutate: async (task) => {
+  const updateMutation = useMutation({
+    mutationKey: ["updateTask"],
+    mutationFn: ({ id, data }: UpdateVariables) => updateTask(id, data),
+    // Atualização otimista em todas as páginas/filtros em cache;
+    // desfeita se a API falhar
+    onMutate: async ({ id, data }) => {
       await queryClient.cancelQueries({ queryKey: TASKS_KEY });
-      const previous = queryClient.getQueryData<Task[]>(TASKS_KEY);
-      queryClient.setQueryData<Task[]>(TASKS_KEY, (old) =>
-        old?.map((t) =>
-          t.id === task.id ? { ...t, concluida: !task.concluida } : t,
-        ),
+      const previous = queryClient.getQueriesData<TaskPage>({
+        queryKey: TASKS_KEY,
+      });
+      queryClient.setQueriesData<TaskPage>({ queryKey: TASKS_KEY }, (old) =>
+        old && {
+          ...old,
+          tasks: old.tasks.map((t) => (t.id === id ? { ...t, ...data } : t)),
+        },
       );
       return { previous };
     },
-    onError: (_error, _task, context) => {
-      queryClient.setQueryData(TASKS_KEY, context?.previous);
+    onError: (_error, _variables, context) => {
+      context?.previous.forEach(([key, value]) =>
+        queryClient.setQueryData(key, value),
+      );
     },
     onSettled: invalidateTasks,
   });
@@ -75,13 +104,17 @@ export function Tasks() {
   const deleteMutation = useMutation({
     mutationKey: ["deleteTask"],
     mutationFn: deleteTask,
-    onSuccess: invalidateTasks,
+    onSuccess: () => {
+      // Apagou o último item da página: volta uma página
+      if (tasks.length === 1 && pagina > 1) setPagina((p) => p - 1);
+      return invalidateTasks();
+    },
   });
 
   // IDs com alguma ação em andamento, para desabilitar só as linhas afetadas
-  const togglingIds = useMutationState({
-    filters: { mutationKey: ["toggleTask"], status: "pending" },
-    select: (mutation) => (mutation.state.variables as Task).id,
+  const updatingIds = useMutationState({
+    filters: { mutationKey: ["updateTask"], status: "pending" },
+    select: (mutation) => (mutation.state.variables as UpdateVariables).id,
   });
   const deletingIds = useMutationState({
     filters: { mutationKey: ["deleteTask"], status: "pending" },
@@ -89,12 +122,17 @@ export function Tasks() {
   });
 
   const mutationError =
-    createMutation.error ?? toggleMutation.error ?? deleteMutation.error;
+    createMutation.error ?? updateMutation.error ?? deleteMutation.error;
 
-  function onCreate(data: NewTaskForm) {
-    toggleMutation.reset();
+  function onCreate(form: NewTaskForm) {
+    updateMutation.reset();
     deleteMutation.reset();
-    createMutation.mutate({ titulo: data.titulo.trim() });
+    createMutation.mutate({ titulo: form.titulo.trim() });
+  }
+
+  function changeFilter(next: TaskStatus) {
+    setStatus(next);
+    setPagina(1);
   }
 
   if (isLoading)
@@ -128,7 +166,7 @@ export function Tasks() {
           id="titulo"
           {...register("titulo", {
             validate: (v) => v.trim().length > 0 || "Digite um título",
-            maxLength: { value: 200, message: "Título muito longo" },
+            maxLength: { value: MAX_TITLE_LENGTH, message: "Título muito longo" },
           })}
           placeholder="Nova tarefa"
           aria-invalid={Boolean(errors.titulo)}
@@ -152,48 +190,71 @@ export function Tasks() {
         </p>
       )}
 
-      {tasks?.length === 0 ? (
+      <div role="group" aria-label="Filtrar tarefas" className="mt-6 flex gap-2">
+        {FILTERS.map((filter) => (
+          <button
+            key={filter.value}
+            onClick={() => changeFilter(filter.value)}
+            aria-pressed={status === filter.value}
+            className="rounded-full border border-slate-300 px-3 py-1 text-sm text-slate-600 aria-pressed:border-slate-900 aria-pressed:bg-slate-900 aria-pressed:text-white"
+          >
+            {filter.label}
+          </button>
+        ))}
+      </div>
+
+      {tasks.length === 0 ? (
         <p className="mt-10 text-center text-sm text-slate-500">
-          Nenhuma tarefa ainda. Adicione a primeira acima.
+          {EMPTY_MESSAGES[status]}
         </p>
       ) : (
-        <ul className="mt-6 space-y-2">
-          {tasks?.map((task) => {
-            const isDeleting = deletingIds.includes(task.id);
-            return (
-              <li
-                key={task.id}
-                className="flex items-center justify-between rounded-md border border-slate-200 bg-white px-4 py-3"
-              >
-                <label className="flex items-center gap-3">
-                  <input
-                    type="checkbox"
-                    checked={task.concluida}
-                    disabled={togglingIds.includes(task.id) || isDeleting}
-                    onChange={() => toggleMutation.mutate(task)}
-                  />
-                  <span
-                    className={
-                      task.concluida
-                        ? "text-slate-400 line-through"
-                        : "text-slate-900"
-                    }
-                  >
-                    {task.titulo}
-                  </span>
-                </label>
-                <button
-                  onClick={() => deleteMutation.mutate(task.id)}
-                  disabled={isDeleting}
-                  aria-label={`Excluir tarefa ${task.titulo}`}
-                  className="text-sm text-red-500 disabled:opacity-50"
-                >
-                  {isDeleting ? "Excluindo..." : "Excluir"}
-                </button>
-              </li>
-            );
-          })}
+        <ul
+          className={`mt-4 space-y-2 ${isPlaceholderData ? "opacity-60" : ""}`}
+        >
+          {tasks.map((task) => (
+            <TaskItem
+              key={task.id}
+              task={task}
+              isUpdating={updatingIds.includes(task.id)}
+              isDeleting={deletingIds.includes(task.id)}
+              onToggle={() =>
+                updateMutation.mutate({
+                  id: task.id,
+                  data: { concluida: !task.concluida },
+                })
+              }
+              onRename={(titulo) =>
+                updateMutation.mutate({ id: task.id, data: { titulo } })
+              }
+              onDelete={() => deleteMutation.mutate(task.id)}
+            />
+          ))}
         </ul>
+      )}
+
+      {totalPages > 1 && (
+        <nav
+          aria-label="Paginação"
+          className="mt-6 flex items-center justify-between text-sm text-slate-600"
+        >
+          <button
+            onClick={() => setPagina((p) => p - 1)}
+            disabled={pagina === 1}
+            className="disabled:opacity-40"
+          >
+            ← Anterior
+          </button>
+          <span>
+            Página {pagina} de {totalPages}
+          </span>
+          <button
+            onClick={() => setPagina((p) => p + 1)}
+            disabled={pagina >= totalPages || isPlaceholderData}
+            className="disabled:opacity-40"
+          >
+            Próxima →
+          </button>
+        </nav>
       )}
     </div>
   );
