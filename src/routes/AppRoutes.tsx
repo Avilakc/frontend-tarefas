@@ -1,7 +1,10 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import { Login } from "../pages/Login";
 import { Register } from "../pages/Register";
-import { Tasks } from "../pages/Tasks";
+import { Projects } from "../pages/Projects";
+import { ProjectPage } from "../pages/ProjectPage";
+import { MyTasks } from "../pages/MyTasks";
+import { AppLayout } from "../layouts/AppLayout";
 import { ProtectedRoute } from "./ProtectedRoute";
 
 export function AppRoutes() {
@@ -11,10 +14,14 @@ export function AppRoutes() {
       <Route path="/register" element={<Register />} />
 
       <Route element={<ProtectedRoute />}>
-        <Route path="/" element={<Tasks />} />
+        <Route element={<AppLayout />}>
+          <Route path="/projetos" element={<Projects />} />
+          <Route path="/projetos/:projetoId" element={<ProjectPage />} />
+          <Route path="/minhas-tarefas" element={<MyTasks />} />
+        </Route>
       </Route>
 
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="*" element={<Navigate to="/projetos" replace />} />
     </Routes>
   );
 }

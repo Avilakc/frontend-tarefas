@@ -2,18 +2,27 @@ import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { TaskItem } from "./TaskItem";
+import { makeTask, membros } from "../test/fixtures";
 
-const task = {
-  id: 1,
-  titulo: "Comprar pão",
-  concluida: false,
-  criadaEm: "2026-01-01T00:00:00.000Z",
-  usuarioId: 1,
-};
+const task = makeTask(1, "Comprar pão");
 
-function setup() {
-  const props = { onToggle: vi.fn(), onRename: vi.fn(), onDelete: vi.fn() };
-  render(<TaskItem task={task} isUpdating={false} isDeleting={false} {...props} />);
+function setup(canEdit = true) {
+  const props = {
+    onToggle: vi.fn(),
+    onRename: vi.fn(),
+    onDelete: vi.fn(),
+    onAssign: vi.fn(),
+  };
+  render(
+    <TaskItem
+      task={task}
+      canEdit={canEdit}
+      members={membros}
+      isUpdating={false}
+      isDeleting={false}
+      {...props}
+    />,
+  );
   return props;
 }
 
@@ -51,5 +60,21 @@ describe("TaskItem", () => {
     await userEvent.click(screen.getByRole("button", { name: /excluir/i }));
     expect(onToggle).toHaveBeenCalledOnce();
     expect(onDelete).toHaveBeenCalledOnce();
+  });
+
+  it("atribui um responsável e remove com 'Sem responsável'", async () => {
+    const { onAssign } = setup();
+    const select = screen.getByRole("combobox", { name: /responsável/i });
+    await userEvent.selectOptions(select, "Bruno");
+    await userEvent.selectOptions(select, "Sem responsável");
+    expect(onAssign).toHaveBeenNthCalledWith(1, 2);
+    expect(onAssign).toHaveBeenNthCalledWith(2, null);
+  });
+
+  it("só leitura: sem edição, exclusão nem troca de responsável", () => {
+    setup(false);
+    expect(screen.getByRole("checkbox")).toBeDisabled();
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByRole("combobox")).toBeNull();
   });
 });

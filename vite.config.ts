@@ -3,7 +3,8 @@ import { defineConfig, loadEnv, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 
-const API_DEV_TARGET = "http://localhost:3000";
+// API local para o proxy de dev (pode ser trocada com API_DEV_TARGET)
+const API_DEV_TARGET = process.env.API_DEV_TARGET ?? "http://localhost:3000";
 
 /**
  * Adiciona uma Content Security Policy ao index.html do build.

@@ -27,7 +27,7 @@ export function Login() {
     try {
       const { token } = await login(data);
       setAuth(token);
-      navigate("/");
+      navigate("/projetos");
     } catch (error) {
       if (isAxiosError(error) && error.response?.status === 401) {
         setErrorMessage("Email ou senha inválidos");
