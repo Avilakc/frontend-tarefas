@@ -4,6 +4,7 @@ import { setUnauthorizedHandler } from "../services/api";
 import {
   clearStoredToken,
   getStoredToken,
+  getUserId,
   storeToken,
 } from "../lib/authStorage";
 import { AuthContext } from "./auth-context";
@@ -32,7 +33,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [logout]);
 
   const value = useMemo(
-    () => ({ token, isAuthenticated: Boolean(token), login, logout }),
+    () => ({
+      token,
+      userId: getUserId(token),
+      isAuthenticated: Boolean(token),
+      login,
+      logout,
+    }),
     [token, login, logout],
   );
 

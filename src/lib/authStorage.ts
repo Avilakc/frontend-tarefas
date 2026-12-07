@@ -17,13 +17,25 @@ export function clearStoredToken() {
   localStorage.removeItem(TOKEN_KEY);
 }
 
-/** Lê o campo `exp` do JWT (sem validar a assinatura, isso é papel da API). */
-function isTokenExpired(token: string) {
+/** Lê o payload do JWT (sem validar a assinatura: isso é papel da API). */
+function readPayload(token: string): { id?: unknown; exp?: unknown } | null {
   try {
-    const payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
-    const { exp } = JSON.parse(atob(payload)) as { exp?: number };
-    return typeof exp === "number" && exp * 1000 <= Date.now();
+    const payload = token.split(".")[1]!.replace(/-/g, "+").replace(/_/g, "/");
+    return JSON.parse(atob(payload));
   } catch {
-    return true;
+    return null;
   }
+}
+
+function isTokenExpired(token: string) {
+  const payload = readPayload(token);
+  if (!payload) return true; // malformado
+  return typeof payload.exp === "number" && payload.exp * 1000 <= Date.now();
+}
+
+/** ID do usuário dono do token */
+export function getUserId(token: string | null): number | null {
+  if (!token) return null;
+  const id = readPayload(token)?.id;
+  return typeof id === "number" ? id : null;
 }
