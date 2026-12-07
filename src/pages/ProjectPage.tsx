@@ -9,6 +9,8 @@ import { getErrorMessage } from "../lib/errors";
 import { ehDono } from "../lib/permissoes";
 import { PapelBadge } from "../components/PapelBadge";
 import { ProjectTasks } from "../components/ProjectTasks";
+import { MembersPanel } from "../components/MembersPanel";
+import { InvitesPanel } from "../components/InvitesPanel";
 
 export function ProjectPage() {
   const projetoId = Number(useParams().projetoId);
@@ -55,8 +57,14 @@ export function ProjectPage() {
         ← Projetos
       </Link>
       <ProjectHeader projeto={projeto} />
-      <div className="mt-8">
-        <ProjectTasks projeto={projeto} members={members} />
+      <div className="mt-8 grid gap-8 lg:grid-cols-3">
+        <div className="lg:col-span-2">
+          <ProjectTasks projeto={projeto} members={members} />
+        </div>
+        <aside className="space-y-8">
+          <MembersPanel projeto={projeto} members={members} />
+          {ehDono(projeto.meuPapel) && <InvitesPanel projetoId={projeto.id} />}
+        </aside>
       </div>
     </div>
   );

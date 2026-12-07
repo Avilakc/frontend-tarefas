@@ -68,7 +68,7 @@ export function TaskItem({
           className="flex-1 rounded-md border border-slate-300 px-2 py-1 text-sm"
         />
       ) : (
-        <label className="flex min-w-0 flex-1 items-center gap-3">
+        <label className="flex min-w-0 flex-1 basis-48 items-center gap-3">
           <input
             type="checkbox"
             checked={task.concluida}
