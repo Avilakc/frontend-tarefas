@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, Link, useLocation } from "react-router-dom";
 import { isAxiosError } from "axios";
 import { login } from "../services/authService";
 import { useAuth } from "../context/useAuth";
 import { getErrorMessage } from "../lib/errors";
 import { FormField } from "../components/FormField";
+import { destinoAposLogin } from "../lib/redirect";
 
 interface LoginFormData {
   email: string;
@@ -14,6 +15,7 @@ interface LoginFormData {
 
 export function Login() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { login: setAuth } = useAuth();
   const [errorMessage, setErrorMessage] = useState("");
   const {
@@ -27,7 +29,7 @@ export function Login() {
     try {
       const { token } = await login(data);
       setAuth(token);
-      navigate("/projetos");
+      navigate(destinoAposLogin(location.state), { replace: true });
     } catch (error) {
       if (isAxiosError(error) && error.response?.status === 401) {
         setErrorMessage("Email ou senha inválidos");
@@ -79,7 +81,7 @@ export function Login() {
 
         <p className="mt-4 text-center text-sm text-slate-500">
           Não tem conta?{" "}
-          <Link to="/register" className="text-slate-900 underline">
+          <Link to="/register" state={location.state} className="text-slate-900 underline">
             Criar conta
           </Link>
         </p>
