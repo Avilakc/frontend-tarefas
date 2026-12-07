@@ -1,6 +1,6 @@
 import { useForm } from "react-hook-form";
 import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, Link, useLocation } from "react-router-dom";
 import { registerUser } from "../services/authService";
 import { getErrorMessage } from "../lib/errors";
 import { FormField } from "../components/FormField";
@@ -13,6 +13,7 @@ interface RegisterFormData {
 
 export function Register() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [errorMessage, setErrorMessage] = useState("");
   const {
     register,
@@ -24,7 +25,7 @@ export function Register() {
     setErrorMessage("");
     try {
       await registerUser(data);
-      navigate("/login");
+      navigate("/login", { state: location.state });
     } catch (error) {
       setErrorMessage(getErrorMessage(error, "Erro ao criar conta. Tente novamente."));
     }
@@ -90,7 +91,7 @@ export function Register() {
 
         <p className="mt-4 text-center text-sm text-slate-500">
           Já tem conta?{" "}
-          <Link to="/login" className="text-slate-900 underline">
+          <Link to="/login" state={location.state} className="text-slate-900 underline">
             Entrar
           </Link>
         </p>

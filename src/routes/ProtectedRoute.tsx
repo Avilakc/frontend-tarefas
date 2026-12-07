@@ -1,11 +1,14 @@
-import { Navigate, Outlet } from "react-router-dom";
+import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../context/useAuth";
 
 export function ProtectedRoute() {
   const { isAuthenticated } = useAuth();
+  const location = useLocation();
 
   if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
+    // Guarda a página pedida (com o #token de um convite, por exemplo)
+    // para voltar a ela depois do login
+    return <Navigate to="/login" replace state={{ from: location }} />;
   }
 
   return <Outlet />;
